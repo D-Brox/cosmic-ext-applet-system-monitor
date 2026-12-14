@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Popup shown when `popup_mode` is enabled: one section per component,
+//! Popup opened by clicking the applet: one section per component,
 //! each with a header, a larger run chart and a color legend.
 
 use cosmic::{
-    Element, Theme,
-    iced::{Alignment, Length, Size, widget::text::Wrapping},
+    Action, Element, Theme,
+    iced::{Alignment, Length, Rectangle, Size, Vector, core::window, widget::text::Wrapping},
+    surface::action::{LiveSettings, app_popup, destroy_popup},
     widget::{Column, Row, button, container, icon, text},
 };
 
@@ -15,8 +16,8 @@ use crate::{
     components::{
         gpu::GpuData,
         run::{SimpleHistoryChart, SuperimposedHistoryChart},
-        storage::Drive,
-        temp::format_celsius,
+        storage::{self, Drive},
+        temp::{self, format_celsius},
     },
     config::{ComponentConfig, CpuView, IoView, PercentView},
     fl,
@@ -50,8 +51,8 @@ fn cpu_color(vis: &[CpuView]) -> Color {
 }
 
 /// (back, front) colors
-fn percent_colors(vis: &[PercentView], default: (Color, Color)) -> (Color, Color) {
-    match vis.first() {
+fn percent_colors(vis: Option<&PercentView>, default: (Color, Color)) -> (Color, Color) {
+    match vis {
         Some(PercentView::Run {
             color_back,
             color_front,
@@ -73,8 +74,8 @@ fn percent_colors(vis: &[PercentView], default: (Color, Color)) -> (Color, Color
 }
 
 /// (back, front) colors
-fn io_colors(vis: &[IoView], default: (Color, Color)) -> (Color, Color) {
-    match vis.first() {
+fn io_colors(vis: Option<&IoView>, default: (Color, Color)) -> (Color, Color) {
+    match vis {
         Some(IoView::Run {
             color_back,
             color_front,
@@ -177,23 +178,81 @@ fn drive_row<'a>(drive: &Drive, color: Color) -> Element<'a, Message> {
     column.into()
 }
 
+const PANEL_ICON: &[u8] = include_bytes!("../res/panel-icon-symbolic.svg");
 const ARROW_DOWN: &[u8] = include_bytes!("../res/arrow-down-symbolic.svg");
 const ARROW_UP: &[u8] = include_bytes!("../res/arrow-up-symbolic.svg");
 
 impl SystemMonitorApplet {
-    /// A section with a clickable header. Sections start collapsed and only show the
-    /// header with the current value, which keeps the popup short on smaller screens.
-    fn section<'a>(
+    /// Icon shown when no components are configured, toggles the popup
+    pub fn icon_button(&'_ self) -> Element<'_, Message> {
+        let icon = cosmic::widget::icon::from_svg_bytes(PANEL_ICON).symbolic(true);
+        let button = self
+            .core
+            .applet
+            .icon_button_from_handle(icon)
+            .on_press_with_rectangle(self.toggle_popup());
+
+        let button = self.core.applet.applet_tooltip(
+            button,
+            crate::fl!("system-monitor"),
+            self.popup.is_some(),
+            Message::Surface,
+            None,
+        );
+
+        // Shrink back when emptying the components config
+        self.core.applet.autosize_window(button).into()
+    }
+
+    pub fn toggle_popup(&'_ self) -> impl Fn(Vector, Rectangle) -> Message + '_ {
+        let have_popup = self.popup;
+        move |offset, bounds| {
+            if let Some(id) = have_popup {
+                Message::Surface(destroy_popup(id))
+            } else {
+                Message::Surface(app_popup::<SystemMonitorApplet>(
+                    |_| LiveSettings::default(),
+                    #[allow(clippy::cast_possible_truncation)]
+                    move |state: &mut SystemMonitorApplet| {
+                        let new_id = window::Id::unique();
+                        state.popup = Some(new_id);
+                        state.cpu_temp = state.cpu_sensor.as_deref().and_then(temp::read_celsius);
+                        state.drives = storage::drives(&state.disks);
+
+                        let mut popup_settings = state.core.applet.get_popup_settings(
+                            state.core.main_window_id().unwrap(),
+                            new_id,
+                            None,
+                            None,
+                            None,
+                        );
+                        popup_settings.positioner.anchor_rect = Rectangle {
+                            x: (bounds.x - offset.x) as i32,
+                            y: (bounds.y - offset.y) as i32,
+                            width: bounds.width as i32,
+                            height: bounds.height as i32,
+                        };
+                        popup_settings
+                    },
+                    Some(Box::new(|state: &SystemMonitorApplet| {
+                        Element::from(state.core.applet.popup_container(state.popup_view()))
+                            .map(Action::App)
+                    })),
+                ))
+            }
+        }
+    }
+
+    fn section<'e>(
         &self,
         key: String,
         title: String,
         value: String,
         temp: Option<f32>,
-        chart: Element<'a, Message>,
-        legends: Vec<Element<'a, Message>>,
-    ) -> Element<'a, Message> {
-        let collapsed = !self.config.popup_expanded.contains(&key);
-        // Arrow points down while the section is collapsed and up when it is open
+        chart: Element<'e, Message>,
+        legends: Vec<Element<'e, Message>>,
+    ) -> Element<'e, Message> {
+        let collapsed = !self.popup_expanded.contains(&key);
         let arrow = icon::from_svg_bytes(if collapsed { ARROW_DOWN } else { ARROW_UP })
             .symbolic(true)
             .icon()
@@ -231,34 +290,51 @@ impl SystemMonitorApplet {
     }
 
     pub fn popup_view(&'_ self) -> Element<'_, Message> {
-        let sections: Vec<Element<'_, Message>> = self
-            .config
-            .components
-            .iter()
-            .flat_map(|component| match component {
-                ComponentConfig::Cpu(vis) => vec![self.cpu_section(cpu_color(vis))],
-                ComponentConfig::Mem(vis) => vec![self.mem_section(percent_colors(
-                    vis,
-                    (Color::accent_green, Color::accent_purple),
-                ))],
-                ComponentConfig::Net(vis) => vec![
-                    self.net_section(io_colors(vis, (Color::accent_red, Color::accent_yellow))),
-                ],
-                ComponentConfig::Disk(vis) => vec![
-                    self.disk_section(io_colors(vis, (Color::accent_orange, Color::accent_pink))),
-                ],
-                ComponentConfig::Gpu(vis) => {
-                    let colors =
-                        percent_colors(vis, (Color::accent_warm_grey, Color::accent_indigo));
-                    self.gpus
-                        .data()
-                        .into_iter()
-                        .enumerate()
-                        .map(|(idx, data)| self.gpu_section(idx, data, colors))
-                        .collect()
+        let (mut cpu, mut mem, mut net, mut disk, mut gpu) = (None, None, None, None, None);
+        for component in &self.config.components {
+            match component {
+                ComponentConfig::Cpu(vis) => cpu = Some(cpu_color(vis)),
+                ComponentConfig::Mem(vis) => {
+                    mem = Some(percent_colors(
+                        vis.first(),
+                        (Color::accent_green, Color::accent_purple),
+                    ));
                 }
-            })
-            .collect();
+                ComponentConfig::Net(vis) => {
+                    net = Some(io_colors(
+                        vis.first(),
+                        (Color::accent_red, Color::accent_yellow),
+                    ));
+                }
+                ComponentConfig::Disk(vis) => {
+                    disk = Some(io_colors(
+                        vis.first(),
+                        (Color::accent_orange, Color::accent_pink),
+                    ));
+                }
+                ComponentConfig::Gpu(vis) => {
+                    gpu = Some(percent_colors(
+                        vis.first(),
+                        (Color::accent_warm_grey, Color::accent_indigo),
+                    ));
+                }
+            }
+        }
+
+        let mut sections = vec![
+            self.cpu_section(cpu.unwrap_or(Color::accent_blue)),
+            self.mem_section(mem.unwrap_or((Color::accent_green, Color::accent_purple))),
+            self.disk_section(disk.unwrap_or((Color::accent_orange, Color::accent_pink))),
+            self.net_section(net.unwrap_or((Color::accent_red, Color::accent_yellow))),
+        ];
+        let gpu = gpu.unwrap_or((Color::accent_warm_grey, Color::accent_indigo));
+        sections.extend(
+            self.gpus
+                .data()
+                .into_iter()
+                .enumerate()
+                .map(|(idx, data)| self.gpu_section(idx, data, gpu)),
+        );
 
         Column::with_children(sections)
             .spacing(8)
@@ -282,7 +358,7 @@ impl SystemMonitorApplet {
     }
 
     fn mem_section(&'_ self, (back, front): (Color, Color)) -> Element<'_, Message> {
-        let (used, total) = (self.sys.used_memory(), self.sys.total_memory());
+        let (ram_used, ram_total) = (self.sys.used_memory(), self.sys.total_memory());
         let (swap_used, swap_total) = (self.sys.used_swap(), self.sys.total_swap());
         let swap_label = if swap_total == 0 {
             fl!("swap-unavailable")
@@ -296,17 +372,19 @@ impl SystemMonitorApplet {
         self.section(
             "mem".into(),
             fl!("memory"),
-            format!("{:.1}%", percent(used, total)),
+            format!("{:.1}%", percent(ram_used, ram_total)),
             None,
-            SuperimposedHistoryChart::new(&self.swap, swap_total, &front, &self.ram, total, &back)
-                .into(),
+            SuperimposedHistoryChart::new(
+                &self.swap, swap_total, &front, &self.ram, ram_total, &back,
+            )
+            .into(),
             vec![
                 legend(
                     back,
                     fl!(
                         "ram-usage",
-                        used = format_bytes(used),
-                        total = format_bytes(total)
+                        used = format_bytes(ram_used),
+                        total = format_bytes(ram_total)
                     ),
                 ),
                 legend(front, swap_label),
@@ -314,7 +392,7 @@ impl SystemMonitorApplet {
         )
     }
 
-    /// Histories hold bytes per tick, convert the latest one to bytes per second
+    /// Histories hold bytes per tick, convert the latest to bytes per second
     fn rate(history: &crate::history::History, interval_ms: u64) -> u64 {
         let last = history.iter().last().copied().unwrap_or(0);
         last.saturating_mul(1000) / interval_ms.max(1)
@@ -376,7 +454,7 @@ impl SystemMonitorApplet {
                 if drives.is_empty() {
                     continue;
                 }
-                let expanded = self.config.popup_expanded.iter().any(|k| k == key);
+                let expanded = self.popup_expanded.contains(key);
                 let arrow = icon::from_svg_bytes(if expanded { ARROW_UP } else { ARROW_DOWN })
                     .symbolic(true)
                     .icon()

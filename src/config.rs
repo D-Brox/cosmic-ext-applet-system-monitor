@@ -8,6 +8,7 @@ use cosmic::{
     iced::Subscription,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 use crate::{
     applet::{ID, Message},
@@ -25,7 +26,7 @@ pub struct Config {
     pub tooltip_enabled: bool,
     /// Popup sections that are expanded (`cpu`, `mem`, `disk`, `net`, `gpu0`, ..., `disk-others`).
     /// Everything else is collapsed, so the popup stays short by default.
-    pub popup_expanded: Vec<String>,
+    pub popup_expanded: HashSet<String>,
 }
 
 impl CosmicConfigEntry for Config {
@@ -63,7 +64,7 @@ impl CosmicConfigEntry for Config {
         config_get!(components, Box<[ComponentConfig]>);
         config_get!(layout, LayoutConfig);
         config_get!(tooltip_enabled, bool);
-        config_get!(popup_expanded, Vec<String>);
+        config_get!(popup_expanded, HashSet<String>);
 
         if errors.is_empty() {
             Ok(default)
@@ -102,7 +103,7 @@ impl CosmicConfigEntry for Config {
                 "components" => config_set!(components, Box<[ComponentConfig]>),
                 "layout" => config_set!(layout, LayoutConfig),
                 "tooltip_enabled" => config_set!(tooltip_enabled, bool),
-                "popup_expanded" => config_set!(popup_expanded, Vec<String>),
+                "popup_expanded" => config_set!(popup_expanded, HashSet<String>),
                 _ => {}
             }
         }
@@ -273,7 +274,7 @@ impl Default for Config {
             .into(),
             sampling: SamplingConfig::default(),
             tooltip_enabled: true,
-            popup_expanded: Vec::new(),
+            popup_expanded: HashSet::new(),
         }
     }
 }

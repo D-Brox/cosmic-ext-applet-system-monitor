@@ -4,13 +4,11 @@ use cosmic::{
     Application, Apply as _, Element, Theme,
     app::{Core, Task},
     cosmic_config::{self, ConfigSet},
-    iced::{Color, Rectangle, Subscription, Vector, window},
-    surface::{
-        self,
-        action::{LiveSettings, app_popup, destroy_popup},
-    },
+    iced::{Color, Subscription, window},
+    surface,
     widget::container,
 };
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::Duration;
 use sysinfo::{
@@ -33,7 +31,7 @@ pub struct SystemMonitorApplet {
     pub core: Core,
     pub config: Config,
     pub popup: Option<window::Id>,
-    pub popup_expanded: Vec<String>,
+    pub popup_expanded: HashSet<String>,
     config_handler: Option<cosmic_config::Config>,
 
     pub sys: System,
@@ -58,7 +56,7 @@ pub struct SystemMonitorApplet {
     pub vram: Vec<History>,
     /// physical drives and their used space, refreshed with the disk ticks
     pub drives: Vec<Drive>,
-    cpu_sensor: Option<PathBuf>,
+    pub cpu_sensor: Option<PathBuf>,
     pub cpu_temp: Option<f32>,
 }
 
@@ -168,7 +166,11 @@ impl Application for SystemMonitorApplet {
 
         let items = self.panel_collection(item_iter, self.config.layout.spacing, self.padding());
 
-        self.core.applet.autosize_window(items).into()
+        let applet = cosmic::widget::button::custom(items)
+            .class(cosmic::theme::Button::Transparent)
+            .on_press_with_rectangle(self.toggle_popup());
+
+        self.core.applet.autosize_window(applet).into()
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
@@ -194,8 +196,14 @@ impl Application for SystemMonitorApplet {
                 }
             }
             Message::ToggleExpanded(key) => {
-                toggle_key(&mut self.popup_expanded, key);
-                self.save("popup_expanded", &self.popup_expanded);
+                if !self.popup_expanded.remove(&key) {
+                    self.popup_expanded.insert(key.clone());
+                }
+                if let Some(handler) = &self.config_handler
+                    && let Err(err) = handler.set("popup_expanded", &self.popup_expanded)
+                {
+                    println!("failed to save {key}: {err}");
+                }
             }
             Message::TickCpu => {
                 self.sys.refresh_cpu_usage();
@@ -253,7 +261,6 @@ impl Application for SystemMonitorApplet {
     }
 
     fn subscription(&self) -> Subscription<Self::Message> {
-        let mut subs = Vec::new();
         let sampling = &self.config.sampling;
         let every = |interval: u64| cosmic::iced::time::every(Duration::from_millis(interval));
 
@@ -284,84 +291,6 @@ impl Application for SystemMonitorApplet {
 pub fn base_background(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Color::from(theme.cosmic().primary(true).base).into()),
-        ..container::Style::default()
-    }
-}
-
-/// Adds `key` to the list, or removes it when already present
-fn toggle_key(list: &mut Vec<String>, key: String) {
-    if let Some(pos) = list.iter().position(|k| *k == key) {
-        list.remove(pos);
-    } else {
-        list.push(key);
-    }
-}
-
-const PANEL_ICON: &[u8] = include_bytes!("../res/panel-icon-symbolic.svg");
-
-impl SystemMonitorApplet {
-    fn save(&self, key: &str, value: &Vec<String>) {
-        if let Some(handler) = &self.config_handler
-            && let Err(err) = handler.set(key, value)
-        {
-            println!("failed to save {key}: {err}");
-        }
-    }
-
-    fn popup_button(&'_ self) -> Element<'_, Message> {
-        let have_popup = self.popup;
-        let icon = cosmic::widget::icon::from_svg_bytes(PANEL_ICON).symbolic(true);
-        let button = self
-            .core
-            .applet
-            .icon_button_from_handle(icon)
-            .on_press_with_rectangle(move |offset, bounds| {
-                if let Some(id) = have_popup {
-                    Message::Surface(destroy_popup(id))
-                } else {
-                    Message::Surface(app_popup::<SystemMonitorApplet>(
-                        |_| LiveSettings::default(),
-                        move |state: &mut SystemMonitorApplet| {
-                            let new_id = window::Id::unique();
-                            state.popup = Some(new_id);
-                            state.cpu_temp =
-                                state.cpu_sensor.as_deref().and_then(temp::read_celsius);
-                            state.drives = storage::drives(&state.disks);
-                            let mut popup_settings = state.core.applet.get_popup_settings(
-                                state.core.main_window_id().unwrap(),
-                                new_id,
-                                None,
-                                None,
-                                None,
-                            );
-                            #[allow(clippy::cast_possible_truncation)]
-                            {
-                                popup_settings.positioner.anchor_rect = Rectangle {
-                                    x: (bounds.x - offset.x) as i32,
-                                    y: (bounds.y - offset.y) as i32,
-                                    width: bounds.width as i32,
-                                    height: bounds.height as i32,
-                                };
-                            }
-                            popup_settings
-                        },
-                        Some(Box::new(|state: &SystemMonitorApplet| {
-                            Element::from(state.core.applet.popup_container(state.popup_view()))
-                                .map(cosmic::Action::App)
-                        })),
-                    ))
-                }
-            });
-
-        let button = self.core.applet.applet_tooltip(
-            button,
-            crate::fl!("system-monitor"),
-            self.popup.is_some(),
-            Message::Surface,
-            None,
-        );
-
-        // Autosize so the panel shrinks back after switching from the chart view
-        self.core.applet.autosize_window(button).into()
+        ..Default::default()
     }
 }
