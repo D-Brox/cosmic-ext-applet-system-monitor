@@ -18,16 +18,15 @@ pub struct Drive {
     /// Model reported by the drive, falls back to `name`
     pub model: String,
     pub size: u64,
-    /// Space used by mounted filesystems on this drive, `None` if nothing is mounted
-    pub used: Option<u64>,
+    pub used: Option<u64>, // If mounted
     pub temp: Option<f32>,
 }
 
 pub fn drives(disks: &Disks) -> Vec<Drive> {
     let mut used: HashMap<String, u64> = HashMap::new();
-    // The same filesystem can show up at many mount points (e.g. inside a flatpak sandbox)
+    // The same filesystem can be mounted multiple times
     let mut seen = HashSet::new();
-    for disk in disks.list() {
+    for disk in disks {
         let Some(block) = block_name(&disk.name().to_string_lossy()) else {
             continue;
         };

@@ -39,63 +39,61 @@ enum GpuType {
 
 impl Gpus {
     pub fn new() -> Self {
-        let gpus = read_dir("/sys/class/drm")
-            .map(|dir_entries| {
-                dir_entries
-                    .filter_map(|dir_entry| {
-                        // If at any point this fails, we just skip the entry
+        let gpus = read_dir("/sys/class/drm").map_or_default(|dir_entries| {
+            dir_entries
+                .filter_map(|dir_entry| {
+                    // If at any point this fails, we just skip the entry
 
-                        // Check if it's a card or a display output
-                        let entry = dir_entry.ok()?;
-                        let sysfs_path = entry.path().join("device");
-                        match_card_device(sysfs_path.to_str()?)?;
+                    // Check if it's a card or a display output
+                    let entry = dir_entry.ok()?;
+                    let sysfs_path = entry.path().join("device");
+                    match_card_device(sysfs_path.to_str()?)?;
 
-                        // Next get the uevent info of the card if it exists
-                        let device_uevent_path = sysfs_path.join("uevent");
-                        let uevent = std::fs::read_to_string(device_uevent_path)
-                            .map(|content| {
-                                content
-                                    .lines()
-                                    .map(|line| {
-                                        line.split_once('=')
-                                            .map(|(a, b)| (a.to_string(), b.to_string()))
-                                            .expect("Malformed uevent line")
-                                    })
-                                    .collect::<HashMap<_, _>>()
-                            })
-                            .ok()?;
-
-                        // Find vendor and driver, since for Nvidia we may need to use nvml.
-                        // For this, we test the vendor file, with the PCI_ID in uevent as backup.
-                        let device_vendor_path = sysfs_path.join("vendor");
-                        let vendor = std::fs::read_to_string(device_vendor_path)
-                            .ok()
-                            .and_then(|content| {
-                                u16::from_str_radix(content.trim_start_matches("0x"), 16).ok()
-                            })
-                            .or(uevent.get("PCI_ID").and_then(|id| {
-                                id.split_once(':')
-                                    .and_then(|p| u16::from_str_radix(p.0, 16).ok())
-                            }));
-                        let driver = uevent.get("DRIVER").map(String::as_str);
-
-                        // Prefer the plain sysfs files.
-                        // Nvidia's open-source drivers are sane and expose sysfs info
-                        // like everyone else does, so they need no helper.
-                        Gpu::new(sysfs_path.clone()).or_else(|| {
-                            if vendor != Some(NV_VENDOR_ID) && driver != Some("nvidia") {
-                                return None; // Actual failure
-                            }
-                            // https://www.youtube.com/watch?v=Q4SWxWIOVBM
-                            Some(Gpu::new_nvidia(
-                                sysfs_path,
-                                uevent.get("PCI_SLOT_NAME")?.to_owned(),
-                            ))
+                    // Next get the uevent info of the card if it exists
+                    let device_uevent_path = sysfs_path.join("uevent");
+                    let uevent = std::fs::read_to_string(device_uevent_path)
+                        .map(|content| {
+                            content
+                                .lines()
+                                .map(|line| {
+                                    line.split_once('=')
+                                        .map(|(a, b)| (a.to_string(), b.to_string()))
+                                        .expect("Malformed uevent line")
+                                })
+                                .collect::<HashMap<_, _>>()
                         })
+                        .ok()?;
+
+                    // Find vendor and driver, since for Nvidia we may need to use nvml.
+                    // For this, we test the vendor file, with the PCI_ID in uevent as backup.
+                    let device_vendor_path = sysfs_path.join("vendor");
+                    let vendor = std::fs::read_to_string(device_vendor_path)
+                        .ok()
+                        .and_then(|content| {
+                            u16::from_str_radix(content.trim_start_matches("0x"), 16).ok()
+                        })
+                        .or(uevent.get("PCI_ID").and_then(|id| {
+                            id.split_once(':')
+                                .and_then(|p| u16::from_str_radix(p.0, 16).ok())
+                        }));
+                    let driver = uevent.get("DRIVER").map(String::as_str);
+
+                    // Prefer the plain sysfs files.
+                    // Nvidia's open-source drivers are sane and expose sysfs info
+                    // like everyone else does, so they need no helper.
+                    Gpu::new(sysfs_path.clone()).or_else(|| {
+                        if vendor != Some(NV_VENDOR_ID) && driver != Some("nvidia") {
+                            return None; // Actual failure
+                        }
+                        // https://www.youtube.com/watch?v=Q4SWxWIOVBM
+                        Some(Gpu::new_nvidia(
+                            sysfs_path,
+                            uevent.get("PCI_SLOT_NAME")?.to_owned(),
+                        ))
                     })
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+                })
+                .collect::<Vec<_>>()
+        });
         Self { inner: gpus }
     }
 
@@ -174,10 +172,7 @@ pub fn query_nvidia_stats(pci_slot: &str) -> Option<GpuData> {
 pub fn nvidia_stats_helper(pci_slot: Option<String>) {
     if let Some(pci_slot) = pci_slot {
         if let Some(data) = query_nvidia_stats(&pci_slot) {
-            let temp = data
-                .temp
-                .map(|celsius| celsius.to_string())
-                .unwrap_or_default();
+            let temp = data.temp.map_or_default(|celsius| celsius.to_string());
             println!(
                 "{},{},{},{temp}",
                 data.usage, data.used_vram, data.total_vram

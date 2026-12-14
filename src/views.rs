@@ -337,7 +337,7 @@ impl SystemMonitorApplet {
                     spacing,
                     sorting,
                 } => {
-                    let mut cpus: Vec<_> = self.sys.cpus().iter().map(Cpu::cpu_usage).collect();
+                    let mut cpus: Vec<_> = self.sys.cpus().iter().map(Cpu::usage).collect();
                     cpus.sort_by(sorting.method());
 
                     let bars: Vec<Element<_>> = cpus

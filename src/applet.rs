@@ -4,7 +4,7 @@ use cosmic::{
     Application, Apply as _, Element, Theme,
     app::{Core, Task},
     cosmic_config::{self, ConfigSet},
-    iced::{Color, Rectangle, Subscription, window},
+    iced::{Color, Rectangle, Subscription, Vector, window},
     surface::{
         self,
         action::{LiveSettings, app_popup, destroy_popup},
@@ -33,6 +33,7 @@ pub struct SystemMonitorApplet {
     pub core: Core,
     pub config: Config,
     pub popup: Option<window::Id>,
+    pub popup_expanded: Vec<String>,
     config_handler: Option<cosmic_config::Config>,
 
     pub sys: System,
@@ -112,6 +113,7 @@ impl Application for SystemMonitorApplet {
         let gpus = Gpus::new();
         let app = Self {
             core,
+            popup_expanded: flags.config.popup_expanded.clone(),
             config: flags.config,
             popup: None,
             config_handler: flags.config_handler,
@@ -128,13 +130,15 @@ impl Application for SystemMonitorApplet {
 
             sys: System::new_with_specifics(
                 RefreshKind::nothing()
-                    .with_cpu(CpuRefreshKind::nothing().with_cpu_usage())
+                    .with_cpu(CpuRefreshKind::nothing().with_usage())
                     .with_memory(MemoryRefreshKind::everything()),
-            ),
-            nets: Networks::new_with_refreshed_list(),
+            )
+            .expect("Failed to init CPU or memory monitoring"),
+            nets: Networks::new_with_refreshed_list().expect("Failed to init network monitoring"),
             disks: Disks::new_with_refreshed_list_specifics(
                 DiskRefreshKind::nothing().with_io_usage().with_storage(),
-            ),
+            )
+            .expect("Failed to init disk monitoring"),
             gpus,
             drives: Vec::new(),
             cpu_sensor: temp::cpu_sensor(),
@@ -145,8 +149,8 @@ impl Application for SystemMonitorApplet {
     }
 
     fn view(&'_ self) -> Element<'_, Message> {
-        if self.config.popup_mode {
-            return self.popup_button();
+        if self.config.components.is_empty() {
+            return self.icon_button();
         }
 
         let item_iter = self.config.components.iter().map(|module| {
@@ -190,8 +194,8 @@ impl Application for SystemMonitorApplet {
                 }
             }
             Message::ToggleExpanded(key) => {
-                toggle_key(&mut self.config.popup_expanded, key);
-                self.save("popup_expanded", &self.config.popup_expanded);
+                toggle_key(&mut self.popup_expanded, key);
+                self.save("popup_expanded", &self.popup_expanded);
             }
             Message::TickCpu => {
                 self.sys.refresh_cpu_usage();
@@ -218,10 +222,11 @@ impl Application for SystemMonitorApplet {
                 self.download.push(received);
             }
             Message::TickDisk => {
-                self.disks.refresh_specifics(
-                    true,
-                    DiskRefreshKind::nothing().with_io_usage().with_storage(),
-                );
+                let mut refresh = DiskRefreshKind::nothing().with_io_usage();
+                if self.popup.is_some() {
+                    refresh = refresh.with_storage();
+                }
+                self.disks.refresh_specifics(true, refresh);
                 let (read, written) = self
                     .disks
                     .iter()
@@ -232,7 +237,7 @@ impl Application for SystemMonitorApplet {
                 self.disk_read.push(read);
                 self.disk_write.push(written);
                 // Drive sizes only matter for the popup, skip the sysfs reads otherwise
-                if self.popup.is_some() || self.drives.is_empty() {
+                if self.popup.is_some() {
                     self.drives = storage::drives(&self.disks);
                 }
             }
@@ -250,37 +255,17 @@ impl Application for SystemMonitorApplet {
     fn subscription(&self) -> Subscription<Self::Message> {
         let mut subs = Vec::new();
         let sampling = &self.config.sampling;
-        for chart in &self.config.components {
-            let tick = {
-                match chart {
-                    ComponentConfig::Cpu(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.cpu.update_interval,
-                    ))
-                    .map(|_| Message::TickCpu),
-                    ComponentConfig::Mem(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.mem.update_interval,
-                    ))
-                    .map(|_| Message::TickMem),
-                    ComponentConfig::Net(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.net.update_interval,
-                    ))
-                    .map(|_| Message::TickNet),
-                    ComponentConfig::Disk(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.disk.update_interval,
-                    ))
-                    .map(|_| Message::TickDisk),
-                    ComponentConfig::Gpu(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.gpu.update_interval,
-                    ))
-                    .map(|_| Message::TickGpu),
-                }
-            };
-            subs.push(tick);
-        }
+        let every = |interval: u64| cosmic::iced::time::every(Duration::from_millis(interval));
 
-        subs.push(config_subscription());
+        let ticks = [
+            every(sampling.cpu.update_interval).map(|_| Message::TickCpu),
+            every(sampling.mem.update_interval).map(|_| Message::TickMem),
+            every(sampling.net.update_interval).map(|_| Message::TickNet),
+            every(sampling.disk.update_interval).map(|_| Message::TickDisk),
+            every(sampling.gpu.update_interval).map(|_| Message::TickGpu),
+        ];
 
-        Subscription::batch(subs)
+        Subscription::batch(ticks.into_iter().chain([config_subscription()]))
     }
 
     fn on_close_requested(&self, id: window::Id) -> Option<Message> {
