@@ -105,7 +105,10 @@ fn block_name(device: &str) -> Option<String> {
     let entries = read_dir(SYS_BLOCK).ok()?;
     entries.filter_map(Result::ok).find_map(|entry| {
         let name = read_to_string(entry.path().join("dm/name")).ok()?;
-        (name.trim().replace('-', "--") == mapper) // udev/LVM's name escape convention
+        let name = name.trim();
+        // `dm/name` is escaped (udev/LVM convention)
+        // but the mount source may or may not be
+        (name == mapper || name == mapper.replace('-', "--"))
             .then(|| entry.file_name().to_string_lossy().into_owned())
     })
 }
@@ -129,7 +132,7 @@ fn parents_of(block: &str, visited: &mut HashSet<String>) -> Vec<String> {
         Ok(entries) => {
             let slaves: Vec<String> = entries
                 .flatten()
-                .filter_map(|e| e.file_name().into_string().ok())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
                 .collect();
             if !slaves.is_empty() {
                 return slaves
@@ -139,7 +142,7 @@ fn parents_of(block: &str, visited: &mut HashSet<String>) -> Vec<String> {
             }
         }
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {} // Nothing is stacked below this device
-        Err(_) => return Vec::new(),                                 // Probably unreadable?
+        Err(_) => return vec![],                                     // Probably unreadable?
     }
     if path.join("partition").exists() {
         // /sys/class/block/nvme0n1p2 -> /sys/devices/.../nvme0n1/nvme0n1p2
