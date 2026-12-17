@@ -48,6 +48,7 @@ For vendoring, use `just vendor` and `just vendor-build`
 Theming:
 - [x] Layout
 - [x] Custom colors
+- [x] Frosted glass
 - [ ] Transparency
 
 Resource monitoring:
@@ -56,13 +57,13 @@ Resource monitoring:
 - [x] Network I/O
 - [x] Disk I/O
 - [x] GPU (usage and VRAM)
-- [ ] Thermal sensors
+- [x] Thermal sensors
 
 [Component](./docs/Components.md) views 
 - [x] Run chart views (percentage and I/O)
 - [x] Bar chart views (percentage and CPU cores)
+- [x] Popup (general system info)
 - [ ] Text views
-- [ ] Popup (general system info)
 
 ## Contributing
 
@@ -77,5 +78,5 @@ just build-debug && sudo just debug=1 install
 ## Special Thanks
 
 - [paradoxxxzero](https://github.com/paradoxxxzero) for their [GNOME Shell system monitor extension](https://github.com/paradoxxxzero/gnome-shell-system-monitor-applet), the inspiration for this applet
-- [edfloreshz](https://github.com/edfloreshz) for the [template for COSMIC applets](https://github.com/edfloreshz/cosmic-applet-template), which taught me the logic behind an applet
+- [edfloreshz](https://github.com/edfloreshz) for the [template for COSMIC applets](https://github.com/pop-os/cosmic-applet-template), which taught me the logic behind an applet
 - [aschiavon91](https://github.com/aschiavon91) for their initial work at a [system status applet](https://github.com/aschiavon91/cosmic-applet-sys-status/), which was used as a reference implementation

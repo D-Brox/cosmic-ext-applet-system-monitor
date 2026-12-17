@@ -89,6 +89,12 @@
     <category xml:lang="pl">Użytkowe</category>
   </categories>
   <releases>
+    <release version="0.3.0" date="2026-12-17">
+      <url type="details">https://github.com/D-Brox/cosmic-ext-applet-system-monitor/releases/tag/v0.3.0</url>
+      <description>
+        <p>Added popup with full overview. Fixed NVML descriptor leak. Updated dependencies.</p>
+      </description>
+    </release>
     <release version="0.2.10" date="2026-08-31">
     <url type="details">https://github.com/D-Brox/cosmic-ext-applet-system-monitor/releases/tag/v0.2.10</url>
     <description>
