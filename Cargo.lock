@@ -598,7 +598,7 @@ dependencies = [
 [[package]]
 name = "build_helpers"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "cfg_aliases",
 ]
@@ -804,16 +804,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b"
 
 [[package]]
-name = "combine"
-version = "4.6.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
-dependencies = [
- "bytes",
- "memchr",
-]
-
-[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -920,7 +910,7 @@ dependencies = [
 [[package]]
 name = "cosmic-config"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "atomicwrites",
  "cosmic-config-derive",
@@ -941,7 +931,7 @@ dependencies = [
 [[package]]
 name = "cosmic-config-derive"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -949,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "cosmic-ext-applet-system-monitor"
-version = "0.2.10"
+version = "0.3.0"
 dependencies = [
  "i18n-embed",
  "i18n-embed-fl",
@@ -977,7 +967,7 @@ dependencies = [
 [[package]]
 name = "cosmic-launch"
 version = "0.1.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "bstr",
  "cosmic-settings-config",
@@ -997,7 +987,7 @@ dependencies = [
 [[package]]
 name = "cosmic-panel-config"
 version = "1.12.0"
-source = "git+https://github.com/pop-os/cosmic-panel#682cd41ba7f586659356de61cd608641a9892e98"
+source = "git+https://github.com/pop-os/cosmic-panel#643d702a3f5b69f858d57efb2943d829f9c224cb"
 dependencies = [
  "anyhow",
  "cosmic-config",
@@ -1025,7 +1015,7 @@ dependencies = [
 [[package]]
 name = "cosmic-settings-config"
 version = "1.12.0"
-source = "git+https://github.com/pop-os/cosmic-settings-daemon#ce59aedbff6b427094cfee094d9baaf76263967a"
+source = "git+https://github.com/pop-os/cosmic-settings-daemon#47c0e6810b5db4becf81af67407a9e14a131283c"
 dependencies = [
  "cosmic-config",
  "ron",
@@ -1055,7 +1045,7 @@ dependencies = [
  "linebender_resource_handle",
  "log",
  "rangemap",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "self_cell",
  "skrifa 0.40.0",
  "smol_str",
@@ -1070,7 +1060,7 @@ dependencies = [
 [[package]]
 name = "cosmic-theme"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "almost",
  "configparser",
@@ -1123,7 +1113,7 @@ dependencies = [
  "cosmic-text",
  "etagere",
  "lru",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "wgpu",
 ]
 
@@ -1635,7 +1625,7 @@ dependencies = [
  "fluent-syntax",
  "intl-memoizer",
  "intl_pluralrules",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "self_cell",
  "smallvec",
  "unic-langid",
@@ -2213,7 +2203,7 @@ dependencies = [
 [[package]]
 name = "iced"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "build_helpers",
  "dnd",
@@ -2235,7 +2225,7 @@ dependencies = [
 [[package]]
 name = "iced_accessibility"
 version = "0.1.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -2244,7 +2234,7 @@ dependencies = [
 [[package]]
 name = "iced_core"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "bitflags 2.13.2",
  "build_helpers",
@@ -2258,7 +2248,7 @@ dependencies = [
  "num-traits",
  "palette",
  "raw-window-handle",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "serde",
  "smol_str",
  "thiserror 2.0.21",
@@ -2270,7 +2260,7 @@ dependencies = [
 [[package]]
 name = "iced_debug"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "iced_core",
  "iced_futures",
@@ -2280,12 +2270,12 @@ dependencies = [
 [[package]]
 name = "iced_futures"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "futures",
  "iced_core",
  "log",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "tokio",
  "wasm-bindgen-futures",
  "wasmtimer",
@@ -2294,7 +2284,7 @@ dependencies = [
 [[package]]
 name = "iced_graphics"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
@@ -2307,7 +2297,7 @@ dependencies = [
  "log",
  "lyon_path",
  "raw-window-handle",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "thiserror 2.0.21",
  "unicode-segmentation",
 ]
@@ -2315,7 +2305,7 @@ dependencies = [
 [[package]]
 name = "iced_program"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "iced_graphics",
  "iced_runtime",
@@ -2324,7 +2314,7 @@ dependencies = [
 [[package]]
 name = "iced_renderer"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "iced_graphics",
  "iced_tiny_skia",
@@ -2336,7 +2326,7 @@ dependencies = [
 [[package]]
 name = "iced_runtime"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "build_helpers",
  "bytes",
@@ -2352,7 +2342,7 @@ dependencies = [
 [[package]]
 name = "iced_tiny_skia"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "bytemuck",
  "cosmic-text",
@@ -2361,7 +2351,7 @@ dependencies = [
  "kurbo 0.10.4",
  "log",
  "resvg",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "softbuffer",
  "tiny-skia 0.11.4",
 ]
@@ -2369,7 +2359,7 @@ dependencies = [
 [[package]]
 name = "iced_wgpu"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "as-raw-xcb-connection",
  "bitflags 2.13.2",
@@ -2386,7 +2376,7 @@ dependencies = [
  "lyon",
  "raw-window-handle",
  "resvg",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "rustix 0.38.44",
  "thiserror 2.0.21",
  "tiny-xlib",
@@ -2401,7 +2391,7 @@ dependencies = [
 [[package]]
 name = "iced_widget"
 version = "0.14.2"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "build_helpers",
  "cosmic-client-toolkit",
@@ -2411,7 +2401,7 @@ dependencies = [
  "log",
  "num-traits",
  "ouroboros",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "thiserror 2.0.21",
  "unicode-segmentation",
  "window_clipboard",
@@ -2420,7 +2410,7 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.14.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "build_helpers",
  "cosmic-client-toolkit",
@@ -2433,7 +2423,7 @@ dependencies = [
  "iced_runtime",
  "log",
  "raw-window-handle",
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
  "rustix 0.38.44",
  "thiserror 2.0.21",
  "wasm-bindgen-futures",
@@ -2571,8 +2561,8 @@ dependencies = [
  "moxcms",
  "num-traits",
  "png 0.18.1",
- "zune-core 0.5.4",
- "zune-jpeg 0.5.15",
+ "zune-core 0.5.5",
+ "zune-jpeg 0.5.17",
 ]
 
 [[package]]
@@ -2765,32 +2755,31 @@ dependencies = [
 
 [[package]]
 name = "jni"
-version = "0.22.4"
+version = "0.22.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5efd9a482cf3a427f00d6b35f14332adc7902ce91efb778580e180ff90fa3498"
+checksum = "4248e6ad2d64f22d2571c2797765524dd5b54edb4fa77179bdee2130d85baf34"
 dependencies = [
+ "android_system_properties",
  "cfg-if",
- "combine",
  "jni-macros",
  "jni-sys 0.4.1",
  "log",
  "simd_cesu8",
  "thiserror 2.0.21",
- "walkdir",
- "windows-link 0.2.1",
+ "windows-link 0.100.0",
 ]
 
 [[package]]
 name = "jni-macros"
-version = "0.22.4"
+version = "0.22.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a00109accc170f0bdb141fed3e393c565b6f5e072365c3bd58f5b062591560a3"
+checksum = "672258ce91341391d5c8d2cea722d54890592df5f63c388d8316d01814fb38f9"
 dependencies = [
  "proc-macro2",
  "quote",
  "rustc_version",
  "simd_cesu8",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2823,9 +2812,9 @@ dependencies = [
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -2943,7 +2932,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 [[package]]
 name = "libcosmic"
 version = "1.0.0"
-source = "git+https://github.com/pop-os/libcosmic.git#3df407f4374df36ef661674879ac75868f9a980f"
+source = "git+https://github.com/pop-os/libcosmic.git#b3ce212e93c56e12686626cbf28c9b8a845be7e0"
 dependencies = [
  "apply",
  "ashpd",
@@ -4394,9 +4383,9 @@ checksum = "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2"
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustc_version"
@@ -5213,9 +5202,9 @@ dependencies = [
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "log",
  "pin-project-lite",
@@ -5255,7 +5244,7 @@ version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
 dependencies = [
- "rustc-hash 2.1.4",
+ "rustc-hash 2.1.5",
 ]
 
 [[package]]
@@ -5510,9 +5499,9 @@ dependencies = [
 
 [[package]]
 name = "wasmtimer"
-version = "0.4.5"
+version = "0.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c62b7f338e4397a45d054c15a2b36a93d57cccdda7be11a7d7b045d47b5e70ce"
+checksum = "40b1426e555d2fbdeabacce5725a6b7e0c2d9c95bd29ef166cd2c513a1539a57"
 dependencies = [
  "futures",
  "js-sys",
@@ -6027,6 +6016,12 @@ name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-link"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
 
 [[package]]
 name = "windows-link"
@@ -6564,7 +6559,7 @@ checksum = "2fb433233f2df9344722454bc7e96465c9d03bff9d77c248f9e7523fe79585b5"
 [[package]]
 name = "xdg-shell-wrapper-config"
 version = "1.12.0"
-source = "git+https://github.com/pop-os/cosmic-panel#682cd41ba7f586659356de61cd608641a9892e98"
+source = "git+https://github.com/pop-os/cosmic-panel#643d702a3f5b69f858d57efb2943d829f9c224cb"
 dependencies = [
  "serde",
  "wayland-protocols-wlr",
@@ -6915,9 +6910,9 @@ dependencies = [
 
 [[package]]
 name = "zlib-rs"
-version = "0.6.9"
+version = "0.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
+checksum = "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14"
 
 [[package]]
 name = "zmij"
@@ -6957,9 +6952,9 @@ checksum = "3f423a2c17029964870cfaabb1f13dfab7d092a62a29a89264f4d36990ca414a"
 
 [[package]]
 name = "zune-core"
-version = "0.5.4"
+version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1a65ee146f41cb456b005bc898af3ab1495ded4ee61ac3637103f40ccacac18"
+checksum = "3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453"
 
 [[package]]
 name = "zune-jpeg"
@@ -6972,11 +6967,11 @@ dependencies = [
 
 [[package]]
 name = "zune-jpeg"
-version = "0.5.15"
+version = "0.5.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
+checksum = "6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165"
 dependencies = [
- "zune-core 0.5.4",
+ "zune-core 0.5.5",
 ]
 
 [[package]]

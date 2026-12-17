@@ -1,6 +1,6 @@
 [package]
 name = "cosmic-ext-applet-system-monitor"
-version = "0.2.10"
+version = "0.3.0"
 edition = "2024"
 authors = ["D-Brox <davidfbg00@gmail.com>"]
 description = "System monitor applet for the COSMIC DE"
@@ -15,11 +15,11 @@ lto = true
 strip = true
 
 [dependencies]
-i18n-embed-fl = "0.10.1"
-nvml-wrapper = "0.13.0"
-rust-embed = "8.14.0"
+i18n-embed-fl = "0.10"
+nvml-wrapper = "0.13"
+rust-embed = "8"
 serde = "1"
-sysinfo = "0.40.1"
+sysinfo = "0.40"
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"
