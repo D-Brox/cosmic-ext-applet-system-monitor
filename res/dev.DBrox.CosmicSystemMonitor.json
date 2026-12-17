@@ -40,7 +40,7 @@
         {
           "type": "git",
           "url": "https://github.com/D-Brox/cosmic-ext-applet-system-monitor.git",
-          "commit": "b5ee81de4c4e1033e017eab22b1b40d02a672ba7"
+          "commit": "f19434d84bf05ef1704921dfda4776b3c423ac40"
         },
         "generated-sources.json"
       ]
