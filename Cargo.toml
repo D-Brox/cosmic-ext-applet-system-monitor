@@ -8,18 +8,18 @@ readme = "README.md"
 license = "GPL-3.0"
 homepage = "https://github.com/D-Brox/cosmic-ext-applet-system-monitor"
 repository = "https://github.com/D-Brox/cosmic-ext-applet-system-monitor.git"
-rust-version = "1.91"
+rust-version = "1.98"
 
 [profile.release]
 lto = true
 strip = true
 
 [dependencies]
-i18n-embed-fl = "0.10.0"
-nvml-wrapper = "0.11.0"
-rust-embed = "8.11.0"
+i18n-embed-fl = "0.10.1"
+nvml-wrapper = "0.13.0"
+rust-embed = "8.14.0"
 serde = "1"
-sysinfo = "0.38.4"
+sysinfo = "0.40.1"
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"

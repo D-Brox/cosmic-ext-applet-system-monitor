@@ -3,18 +3,24 @@
 use cosmic::{
     Application, Apply as _, Element, Theme,
     app::{Core, Task},
-    cosmic_config,
-    iced::{Color, Subscription},
+    cosmic_config::{self, ConfigSet},
+    iced::{Color, Subscription, window},
     surface,
     widget::container,
 };
+use std::collections::HashSet;
+use std::path::PathBuf;
 use std::time::Duration;
 use sysinfo::{
     CpuRefreshKind, Disk, DiskRefreshKind, Disks, MemoryRefreshKind, Networks, RefreshKind, System,
 };
 
 use crate::{
-    components::gpu::Gpus,
+    components::{
+        gpu::Gpus,
+        storage::{self, Drive},
+        temp,
+    },
     config::{ComponentConfig, Config, config_subscription},
     history::History,
 };
@@ -24,7 +30,8 @@ pub const ID: &str = "dev.DBrox.CosmicSystemMonitor";
 pub struct SystemMonitorApplet {
     pub core: Core,
     pub config: Config,
-    #[allow(dead_code)]
+    pub popup: Option<window::Id>,
+    pub popup_expanded: HashSet<String>,
     config_handler: Option<cosmic_config::Config>,
 
     pub sys: System,
@@ -47,6 +54,10 @@ pub struct SystemMonitorApplet {
     pub gpu_usage: Vec<History>,
     /// amount written between refresh of `sysinfo::Disks`. (DOES NOT STORE RATE)
     pub vram: Vec<History>,
+    /// physical drives and their used space, refreshed with the disk ticks
+    pub drives: Vec<Drive>,
+    pub cpu_sensor: Option<PathBuf>,
+    pub cpu_temp: Option<f32>,
 }
 
 #[derive(Debug, Clone)]
@@ -57,7 +68,9 @@ pub enum Message {
     TickNet,
     TickDisk,
     TickGpu,
-    Surface(surface::Action),
+    Surface(surface::Action<Message>),
+    PopupClosed(window::Id),
+    ToggleExpanded(String),
 }
 
 #[derive(Clone, Debug)]
@@ -98,7 +111,9 @@ impl Application for SystemMonitorApplet {
         let gpus = Gpus::new();
         let app = Self {
             core,
+            popup_expanded: flags.config.popup_expanded.clone(),
             config: flags.config,
+            popup: None,
             config_handler: flags.config_handler,
 
             global_cpu: History::with_capacity(cpu),
@@ -113,20 +128,29 @@ impl Application for SystemMonitorApplet {
 
             sys: System::new_with_specifics(
                 RefreshKind::nothing()
-                    .with_cpu(CpuRefreshKind::nothing().with_cpu_usage())
+                    .with_cpu(CpuRefreshKind::nothing().with_usage())
                     .with_memory(MemoryRefreshKind::everything()),
-            ),
-            nets: Networks::new_with_refreshed_list(),
+            )
+            .expect("Failed to init CPU or memory monitoring"),
+            nets: Networks::new_with_refreshed_list().expect("Failed to init network monitoring"),
             disks: Disks::new_with_refreshed_list_specifics(
-                DiskRefreshKind::nothing().with_io_usage(),
-            ),
+                DiskRefreshKind::nothing().with_io_usage().with_storage(),
+            )
+            .expect("Failed to init disk monitoring"),
             gpus,
+            drives: Vec::new(),
+            cpu_sensor: temp::cpu_sensor(),
+            cpu_temp: None,
         };
 
         (app, Task::none())
     }
 
     fn view(&'_ self) -> Element<'_, Message> {
+        if self.config.components.is_empty() {
+            return self.icon_button();
+        }
+
         let item_iter = self.config.components.iter().map(|module| {
             match module {
                 ComponentConfig::Cpu(vis) => self.cpu_view(vis),
@@ -142,7 +166,11 @@ impl Application for SystemMonitorApplet {
 
         let items = self.panel_collection(item_iter, self.config.layout.spacing, self.padding());
 
-        self.core.applet.autosize_window(items).into()
+        let applet = cosmic::widget::button::custom(items)
+            .class(cosmic::theme::Button::Transparent)
+            .on_press_with_rectangle(self.toggle_popup());
+
+        self.core.applet.autosize_window(applet).into()
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
@@ -162,14 +190,30 @@ impl Application for SystemMonitorApplet {
                     self.vram[i].resize(sampling.gpu.sampling_window);
                 }
             }
+            Message::PopupClosed(id) => {
+                if self.popup == Some(id) {
+                    self.popup = None;
+                }
+            }
+            Message::ToggleExpanded(key) => {
+                if !self.popup_expanded.remove(&key) {
+                    self.popup_expanded.insert(key.clone());
+                }
+                if let Some(handler) = &self.config_handler
+                    && let Err(err) = handler.set("popup_expanded", &self.popup_expanded)
+                {
+                    println!("failed to save {key}: {err}");
+                }
+            }
             Message::TickCpu => {
                 self.sys.refresh_cpu_usage();
                 self.global_cpu.push(self.sys.global_cpu_usage());
+                if self.popup.is_some() {
+                    self.cpu_temp = self.cpu_sensor.as_deref().and_then(temp::read_celsius);
+                }
             }
             Message::Surface(a) => {
-                return cosmic::task::message(cosmic::Action::Cosmic(
-                    cosmic::app::Action::Surface(a),
-                ));
+                return cosmic::task::message(cosmic::Action::Surface(a));
             }
             Message::TickMem => {
                 self.sys.refresh_memory();
@@ -186,8 +230,11 @@ impl Application for SystemMonitorApplet {
                 self.download.push(received);
             }
             Message::TickDisk => {
-                self.disks
-                    .refresh_specifics(true, DiskRefreshKind::nothing().with_io_usage());
+                let mut refresh = DiskRefreshKind::nothing().with_io_usage();
+                if self.popup.is_some() {
+                    refresh = refresh.with_storage();
+                }
+                self.disks.refresh_specifics(true, refresh);
                 let (read, written) = self
                     .disks
                     .iter()
@@ -197,6 +244,10 @@ impl Application for SystemMonitorApplet {
                     });
                 self.disk_read.push(read);
                 self.disk_write.push(written);
+                // Drive sizes only matter for the popup, skip the sysfs reads otherwise
+                if self.popup.is_some() {
+                    self.drives = storage::drives(&self.disks);
+                }
             }
             Message::TickGpu => {
                 self.gpus.refresh();
@@ -210,39 +261,26 @@ impl Application for SystemMonitorApplet {
     }
 
     fn subscription(&self) -> Subscription<Self::Message> {
-        let mut subs = Vec::new();
         let sampling = &self.config.sampling;
-        for chart in &self.config.components {
-            let tick = {
-                match chart {
-                    ComponentConfig::Cpu(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.cpu.update_interval,
-                    ))
-                    .map(|_| Message::TickCpu),
-                    ComponentConfig::Mem(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.mem.update_interval,
-                    ))
-                    .map(|_| Message::TickMem),
-                    ComponentConfig::Net(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.net.update_interval,
-                    ))
-                    .map(|_| Message::TickNet),
-                    ComponentConfig::Disk(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.disk.update_interval,
-                    ))
-                    .map(|_| Message::TickDisk),
-                    ComponentConfig::Gpu(_) => cosmic::iced::time::every(Duration::from_millis(
-                        sampling.gpu.update_interval,
-                    ))
-                    .map(|_| Message::TickGpu),
-                }
-            };
-            subs.push(tick);
-        }
+        let every = |interval: u64| cosmic::iced::time::every(Duration::from_millis(interval));
 
-        subs.push(config_subscription());
+        let ticks = [
+            every(sampling.cpu.update_interval).map(|_| Message::TickCpu),
+            every(sampling.mem.update_interval).map(|_| Message::TickMem),
+            every(sampling.net.update_interval).map(|_| Message::TickNet),
+            every(sampling.disk.update_interval).map(|_| Message::TickDisk),
+            every(sampling.gpu.update_interval).map(|_| Message::TickGpu),
+        ];
 
-        Subscription::batch(subs)
+        Subscription::batch(ticks.into_iter().chain([config_subscription()]))
+    }
+
+    fn on_close_requested(&self, id: window::Id) -> Option<Message> {
+        Some(Message::PopupClosed(id))
+    }
+
+    fn view_window(&self, _id: window::Id) -> Element<'_, Message> {
+        self.core.applet.popup_container(self.popup_view()).into()
     }
 
     fn style(&self) -> Option<cosmic::iced::theme::Style> {
@@ -253,6 +291,6 @@ impl Application for SystemMonitorApplet {
 pub fn base_background(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Color::from(theme.cosmic().primary(true).base).into()),
-        ..container::Style::default()
+        ..Default::default()
     }
 }
